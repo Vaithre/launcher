@@ -107,7 +107,8 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
   const rawLastUpdateCheck = flashpoint.getExtConfigValue('com.ruffle.last_update_check');
   const lastUpdateCheck = rawLastUpdateCheck ? Date.parse(rawLastUpdateCheck) : 0;
   const hasWebPlayer = fs.existsSync(path.join(ruffleWebLatestDir, 'ruffle.js'));
-  if (!hasWebPlayer || Date.now() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL) {
+  const hasStandalone = hasStandalonePlayer(ruffleStandaloneLatestDir);
+  if (!hasWebPlayer || !hasStandalone || Date.now() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL) {
     try {
       await checkForUpdates(ruffleStandaloneLatestDir, ruffleWebLatestDir);
       await flashpoint.setExtConfigValue('com.ruffle.last_update_check', new Date().toISOString());
@@ -117,6 +118,13 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
   } else {
     flashpoint.log.debug(`Skipping Ruffle update check, last checked ${rawLastUpdateCheck}`);
   }
+}
+
+/** The archive is only deleted once it's fully extracted */
+function hasStandalonePlayer(ruffleStandaloneDir: string): boolean {
+  if (!fs.existsSync(ruffleStandaloneDir)) { return false; }
+  const files = fs.readdirSync(ruffleStandaloneDir);
+  return files.length > 0 && !files.some(f => ['.tar', '.gz', '.zip'].includes(path.extname(f)));
 }
 
 async function checkForUpdates(ruffleStandaloneLatestDir: string, ruffleWebLatestDir: string) {
@@ -131,7 +139,8 @@ async function checkForUpdates(ruffleStandaloneLatestDir: string, ruffleWebLates
   if (standaloneAssetFile) {
     const standalonePublishedAt = Date.parse(standaloneAssetFile.publishedAt);
     const rawLastStandaloneUpdate = flashpoint.getExtConfigValue('com.ruffle.latest_standalone_version');
-    const lastStandaloneUpdate = rawLastStandaloneUpdate ? Date.parse(rawLastStandaloneUpdate) : 0;
+    const hasStandalone = hasStandalonePlayer(ruffleStandaloneLatestDir);
+    const lastStandaloneUpdate = rawLastStandaloneUpdate && hasStandalone ? Date.parse(rawLastStandaloneUpdate) : 0;
     if (standalonePublishedAt > lastStandaloneUpdate) {
       flashpoint.log.info(`Found Ruffle Standalone Update for ${standaloneAssetFile.publishedAt}, downloading...`);
       downloadRuffleStandalone(ruffleStandaloneLatestDir, standaloneAssetFile, logDev)
