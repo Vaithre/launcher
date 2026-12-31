@@ -43,7 +43,8 @@ export class ExtensionService {
   private async _scanExtensions(): Promise<void> {
     const sysExts = await scanSystemExtensions(this._isDev, this._isElectron, this._exePath);
     sysExts.forEach(e => this._extensions.push(e));
-    const exts = await scanExtensions(this._configData, this._extensionPath);
+    const exts = (await scanExtensions(this._configData, this._extensionPath))
+    .filter(ext => this._extensions.findIndex(e => e.id === ext.id) === -1);
     exts.forEach(e => this._extensions.push(e));
     this.installedExtensionsReady.open();
   }
