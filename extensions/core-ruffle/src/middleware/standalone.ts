@@ -225,7 +225,8 @@ export class RuffleStandaloneMiddleware implements IGameMiddleware {
 
     // Bundled libraries break audio and GPU detection on Linux
     if (os.platform() === 'linux') {
-      removeBundledLibraries(gameLaunchInfo.launchInfo.env, path.join(flashpoint.config.flashpointPath, 'Libraries'));
+      const librariesPath = path.join(flashpoint.config.flashpointPath, 'Libraries', 'lib', 'x86_64-linux-gnu');
+      removeBundledLibraries(gameLaunchInfo.launchInfo.env, librariesPath);
     }
 
     // Add any configured ruffle params to the launch args
